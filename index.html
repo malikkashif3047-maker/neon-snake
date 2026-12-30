@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="description" content="Neon Snake — a modern, responsive arcade Snake game with smooth animations, difficulty levels, Web Audio sound effects, and saved high scores.">
+  <meta name="theme-color" content="#060913">
+  <title>Neon Snake — Arcade Game</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23060913'/%3E%3Cpath d='M6 22C6 15 11 15 15 15C19 15 20 10 25 10' stroke='%230aff7f' stroke-width='5' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='25.5' cy='9' r='1.4' fill='%23060913'/%3E%3Ccircle cx='25.5' cy='11.5' r='1.4' fill='%23060913'/%3E%3Ccircle cx='7' cy='9' r='2.8' fill='%23ff2e4c'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Subtle ambient glow layers behind the arcade cabinet -->
+  <div class="ambient-glow ambient-glow--green" aria-hidden="true"></div>
+  <div class="ambient-glow ambient-glow--red" aria-hidden="true"></div>
+  <div class="ambient-glow ambient-glow--cyan" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Top Arcade Header: Title, Live Score HUD, and Sound Toggle -->
+    <header class="hud-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="26" height="26" fill="none">
+            <path d="M6 22C6 15 11 15 15 15C19 15 20 10 25 10" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="25.5" cy="9" r="1.4" fill="#060913"/>
+            <circle cx="25.5" cy="11.5" r="1.4" fill="#060913"/>
+            <circle cx="7" cy="9" r="2.8" fill="#ff2e4c"/>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <h1>NEON SNAKE</h1>
+          <span class="brand-sub">ARCADE EDITION</span>
+        </div>
+      </div>
+
+      <div class="hud-stats" role="status" aria-live="polite">
+        <div class="stat-pill" id="scoreCard">
+          <span class="stat-label">SCORE</span>
+          <span class="stat-value" id="scoreValue">0</span>
+        </div>
+        <div class="stat-pill stat-pill--best" id="bestCard">
+          <span class="stat-label">BEST <span class="stat-diff-tag" id="bestDiffTag">MED</span></span>
+          <span class="stat-value" id="highScoreValue">0</span>
+        </div>
+        <button
+          type="button"
+          class="icon-btn"
+          id="soundToggleBtn"
+          aria-label="Toggle sound effects"
+          aria-pressed="true"
+          title="Sound On (M)"
+        >
+          <svg class="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg class="icon-sound-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+          <span class="icon-btn-label" id="soundLabel">ON</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Game Arena -->
+    <main class="arena-section">
+      <div class="board-frame" id="boardFrame">
+        <canvas
+          id="gameCanvas"
+          width="600"
+          height="600"
+          aria-label="Neon Snake game board. Use Arrow keys, WASD, or touch controls to move."
+        ></canvas>
+
+        <!-- Welcome Overlay -->
+        <section class="overlay overlay--visible" id="welcomeOverlay" aria-labelledby="welcomeTitle">
+          <div class="overlay-panel">
+            <div class="welcome-badge">
+              <span class="welcome-dot" aria-hidden="true"></span>
+              Ready to Play
+            </div>
+            <h2 id="welcomeTitle" class="overlay-title">NEON <span>SNAKE</span></h2>
+            <p class="overlay-desc">
+              Guide your glowing snake to eat the red energy orbs, grow longer, and chase a new arcade high score.
+            </p>
+
+            <div class="difficulty-picker" role="radiogroup" aria-label="Select difficulty">
+              <button type="button" class="diff-chip diff-chip--easy" data-difficulty="easy" role="radio" aria-checked="false">
+                <span class="diff-name">Easy</span>
+                <span class="diff-meta">Relaxed · +10</span>
+              </button>
+              <button type="button" class="diff-chip diff-chip--medium is-active" data-difficulty="medium" role="radio" aria-checked="true">
+                <span class="diff-name">Medium</span>
+                <span class="diff-meta">Classic · +15</span>
+              </button>
+              <button type="button" class="diff-chip diff-chip--hard" data-difficulty="hard" role="radio" aria-checked="false">
+                <span class="diff-name">Hard</span>
+                <span class="diff-meta">Turbo · +25</span>
+              </button>
+            </div>
+
+            <div class="instructions-grid" aria-label="How to play">
+              <div class="instruction-item">
+                <div class="key-group">
+                  <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd>
+                </div>
+                <span>or <strong>WASD</strong></span>
+              </div>
+              <div class="instruction-item">
+                <div class="key-group">
+                  <kbd>Space</kbd>
+                </div>
+                <span>to pause or resume</span>
+              </div>
+              <div class="instruction-item">
+                <div class="orb-sample" aria-hidden="true"></div>
+                <span>Eat red orbs to grow</span>
+              </div>
+              <div class="instruction-item">
+                <div class="wall-sample" aria-hidden="true">×</div>
+                <span>Avoid walls &amp; tail</span>
+              </div>
+            </div>
+
+            <button type="button" class="btn btn--primary btn--xl" id="startBtn">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4"/>
+              </svg>
+              Start Game
+            </button>
+          </div>
+        </section>
+
+        <!-- Pause Overlay -->
+        <section class="overlay" id="pauseOverlay" aria-labelledby="pauseTitle" aria-hidden="true">
+          <div class="overlay-panel overlay-panel--compact">
+            <div class="pause-emblem" aria-hidden="true">
+              <span></span><span></span>
+            </div>
+            <h2 id="pauseTitle" class="overlay-title">PAUSED</h2>
+            <p class="overlay-desc">Score: <strong id="pauseScoreValue">0</strong> · Length: <strong id="pauseLengthValue">3</strong></p>
+            <div class="overlay-actions">
+              <button type="button" class="btn btn--primary" id="overlayResumeBtn">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                  <polygon points="6 4 20 12 6 20 6 4"/>
+                </svg>
+                Resume
+              </button>
+              <button type="button" class="btn btn--secondary" id="overlayRestartBtn">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                  <path d="M3 3v5h5"/>
+                </svg>
+                Restart
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Game Over / Victory Overlay -->
+        <section class="overlay" id="gameOverOverlay" aria-labelledby="gameOverTitle" aria-hidden="true">
+          <div class="overlay-panel overlay-panel--compact">
+            <div class="record-banner" id="newRecordBanner" hidden>NEW HIGH SCORE</div>
+            <h2 id="gameOverTitle" class="overlay-title overlay-title--danger">GAME OVER</h2>
+            <p class="overlay-desc" id="gameOverReason">You hit the wall.</p>
+
+            <div class="result-stats">
+              <div class="result-box">
+                <span class="result-label">FINAL SCORE</span>
+                <span class="result-value" id="finalScoreValue">0</span>
+              </div>
+              <div class="result-box">
+                <span class="result-label">BEST (<span id="finalDiffLabel">MED</span>)</span>
+                <span class="result-value result-value--gold" id="finalBestValue">0</span>
+              </div>
+              <div class="result-box">
+                <span class="result-label">LENGTH</span>
+                <span class="result-value result-value--green" id="finalLengthValue">3</span>
+              </div>
+            </div>
+
+            <div class="difficulty-picker difficulty-picker--mini" role="radiogroup" aria-label="Choose difficulty for next game">
+              <button type="button" class="diff-chip diff-chip--easy" data-difficulty="easy" role="radio" aria-checked="false">
+                <span class="diff-name">Easy</span>
+              </button>
+              <button type="button" class="diff-chip diff-chip--medium is-active" data-difficulty="medium" role="radio" aria-checked="true">
+                <span class="diff-name">Medium</span>
+              </button>
+              <button type="button" class="diff-chip diff-chip--hard" data-difficulty="hard" role="radio" aria-checked="false">
+                <span class="diff-name">Hard</span>
+              </button>
+            </div>
+
+            <div class="overlay-actions">
+              <button type="button" class="btn btn--primary btn--xl" id="playAgainBtn">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                  <path d="M3 3v5h5"/>
+                </svg>
+                Play Again
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Control Strip: Difficulty Switcher, Action Buttons & Speed Meter -->
+      <div class="control-bar" aria-label="Game controls">
+        <div class="control-group control-group--diffs" role="radiogroup" aria-label="Difficulty level">
+          <button type="button" class="pill-toggle pill-toggle--easy" data-difficulty="easy" role="radio" aria-checked="false">Easy</button>
+          <button type="button" class="pill-toggle pill-toggle--medium is-active" data-difficulty="medium" role="radio" aria-checked="true">Medium</button>
+          <button type="button" class="pill-toggle pill-toggle--hard" data-difficulty="hard" role="radio" aria-checked="false">Hard</button>
+        </div>
+
+        <div class="control-group control-group--actions">
+          <button type="button" class="btn btn--primary btn--sm" id="toolbarStartBtn">Start</button>
+          <button type="button" class="btn btn--secondary btn--sm" id="pauseBtn" disabled>Pause</button>
+          <button type="button" class="btn btn--primary btn--sm" id="resumeBtn" hidden>Resume</button>
+          <button type="button" class="btn btn--ghost btn--sm" id="restartBtn">Restart</button>
+        </div>
+
+        <div class="speed-meter" title="Snake movement speed">
+          <span class="speed-label">SPEED</span>
+          <span class="speed-value" id="speedValue">1.0x</span>
+        </div>
+      </div>
+
+      <!-- Mobile / Tablet Touch D-Pad -->
+      <div class="touch-controls" id="touchControls" aria-label="Touch directional controls">
+        <button type="button" class="dpad-btn dpad-btn--up" data-dir="up" aria-label="Move up">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="18 15 12 9 6 15"/>
+          </svg>
+        </button>
+        <button type="button" class="dpad-btn dpad-btn--left" data-dir="left" aria-label="Move left">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
+        <button type="button" class="dpad-btn dpad-btn--down" data-dir="down" aria-label="Move down">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+        <button type="button" class="dpad-btn dpad-btn--right" data-dir="right" aria-label="Move right">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </button>
+      </div>
+    </main>
+
+    <footer class="hint-footer">
+      <span><kbd>Arrow Keys</kbd> / <kbd>WASD</kbd> or swipe to steer</span>
+      <span class="hint-sep" aria-hidden="true">·</span>
+      <span><kbd>Space</kbd> / <kbd>P</kbd> pause</span>
+      <span class="hint-sep" aria-hidden="true">·</span>
+      <span><kbd>R</kbd> restart</span>
+      <span class="hint-sep" aria-hidden="true">·</span>
+      <span><kbd>M</kbd> sound</span>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
